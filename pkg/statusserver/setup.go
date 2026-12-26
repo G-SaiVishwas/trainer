@@ -75,12 +75,14 @@ func RegisterProbes(mgr ctrl.Manager, cfg *configapi.StatusServer, certsReady <-
 	// The status server starts only after the certificates are ready, so waiting
 	// for them must not fail the liveness probe and restart the controller.
 	if err := mgr.AddHealthzCheck("status-server-healthz", func(req *http.Request) error {
-		select {
-		case <-certsReady:
-			return checker(req)
-		default:
-			return nil
+		if certsReady != nil {
+			select {
+			case <-certsReady:
+			default:
+				return nil
+			}
 		}
+		return checker(req)
 	}); err != nil {
 		return fmt.Errorf("unable to set up status server health check: %w", err)
 	}

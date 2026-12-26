@@ -85,6 +85,7 @@ func TestRegisterProbesValidatesConfig(t *testing.T) {
 func TestRegisterProbes(t *testing.T) {
 	cases := map[string]struct {
 		certsReady    bool
+		nilCertsReady bool
 		serverRunning bool
 		wantLive      bool
 		wantReady     bool
@@ -101,6 +102,9 @@ func TestRegisterProbes(t *testing.T) {
 			wantLive:      true,
 			wantReady:     true,
 		},
+		"nil certsReady channel probes the server immediately": {
+			nilCertsReady: true,
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -111,9 +115,12 @@ func TestRegisterProbes(t *testing.T) {
 				srv.Close()
 			}
 
-			certsReady := make(chan struct{})
-			if tc.certsReady {
-				close(certsReady)
+			var certsReady chan struct{}
+			if !tc.nilCertsReady {
+				certsReady = make(chan struct{})
+				if tc.certsReady {
+					close(certsReady)
+				}
 			}
 
 			mgr := &fakeManager{}
